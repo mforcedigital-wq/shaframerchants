@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .bg { fill: #06452b; }
+    .stroke { stroke: #d7a52b; fill: none; }
+    .dot { fill: #d7a52b; stroke: none; }
+    .ring { stroke: transparent; fill: none; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0d5c3a; }
+      .stroke { stroke: #f0d78c; }
+      .dot { fill: #f0d78c; }
+      .ring { stroke: #e8bc4a; opacity: 0.55; }
+    }
+  </style>
+  <rect class="bg" width="64" height="64" rx="12"/>
+  <rect class="ring" x="1.5" y="1.5" width="61" height="61" rx="10.5" stroke-width="2"/>
+  <path class="stroke" d="M18 38V26c0-2.2 1.8-4 4-4h6c2.2 0 4 1.8 4 4v2" stroke-width="3.5" stroke-linecap="round"/>
+  <path class="stroke" d="M32 26v12c0 2.2 1.8 4 4 4h6c2.2 0 4-1.8 4-4V26" stroke-width="3.5" stroke-linecap="round"/>
+  <circle class="dot" cx="32" cy="42" r="3.2"/>
+</svg>
