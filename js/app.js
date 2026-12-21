@@ -1651,7 +1651,7 @@ function renderAdminTable(){const tbody=document.getElementById("adminRows");if(
 function renderOrderTable(){
   const tbody=document.getElementById("orderRows");if(!tbody)return;
   if(!orderHistory.length){tbody.innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--muted)">No orders recorded yet.</td></tr>`;return}
-  tbody.innerHTML=orderHistory.map(o=>`<tr><td>${escapeHtml(o.date)}</td><td>${escapeHtml(o.name)}<br><small style="color:var(--muted)">${escapeHtml(o.phone)} · ${escapeHtml(o.location)}</small></td><td style="max-width:220px">${escapeHtml(o.items)}</td><td>${money(o.total)}${o.coupon?`<br><small>${escapeHtml(o.coupon)}</small>`:""}</td><td>${escapeHtml(o.payment)}</td></tr>`).join("");
+  tbody.innerHTML=orderHistory.map(o=>`<tr><td>${escapeHtml(o.date)}</td><td>${escapeHtml(o.name)}<br><small style="color:var(--muted)">${escapeHtml(o.phone)} · ${escapeHtml(o.location)}</small></td><td style="max-width:220px">${escapeHtml(o.items)}</td><td>${money(o.total)}${o.coupon?`<br><small>${escapeHtml(o.coupon)}</small>`:""}</td><td>${escapeHtml(o.payment)}<div style="margin-top:6px"><button class="filter" onclick="printOrder('${o.id}')">Print order</button></div></td></tr>`).join("");
 }
 function clearOrderHistory(){if(!confirm("Clear all recorded order history?"))return;orderHistory=[];persistOrders();renderOrderTable();updateCartUI();toast("Order history cleared")}
 function exportProducts(){const data=JSON.stringify(products,null,2),blob=new Blob([data],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="shafra-products-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);toast("Products exported")}

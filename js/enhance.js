@@ -118,3 +118,98 @@
     if(m){ let tries = 0; const go = () => { if(products.find(x => x.id === Number(m[1]))) openDetail(Number(m[1])); else if(++tries < 4) setTimeout(go, 1500); }; go(); }
   });
 })();
+
+/* ================= Print order / receipt (staff, from Orders tab) ================= */
+(function(){
+  const esc = s => escapeHtml(String(s == null ? '' : s));
+  function norm(o){
+    let items = o.order_items || o.orderItems;
+    if(typeof items === 'string'){ try{ items = JSON.parse(items); }catch(e){ items = null; } }
+    items = Array.isArray(items) ? items.map(i => ({ name: i.name || i.item_name || 'Item', qty: Number(i.qty || i.quantity || 1), price: Number(i.price || i.unit_price || 0) })) : [];
+    const total = Number(o.total || 0);
+    const sub = o.subtotal != null && o.subtotal !== '' ? Number(o.subtotal) : (items.length ? items.reduce((a,i) => a + i.qty * i.price, 0) : total);
+    return { ref: o.order_ref || o.orderRef || String(o.id).slice(-8).toUpperCase(),
+      date: o.created_at ? new Date(o.created_at).toLocaleString('en-KE') : (o.date || new Date().toLocaleString('en-KE')),
+      name: o.customer_name || o.name || '', phone: o.phone || '', loc: o.location || '', items, summary: o.items_summary || o.items || '',
+      sub, total, coupon: o.coupon || '', pay: o.payment || '', status: String(o.status || '').toLowerCase(), mp: o.mpesa_receipt || o.mpesaReceipt || '' };
+  }
+  function docHtml(d){
+    const paid = d.status === 'paid' || d.status === 'completed';
+    const stamp = paid ? 'PAID' : (d.status === 'awaiting_payment' ? 'AWAITING PAYMENT' : 'ORDER RECEIVED');
+    const title = paid ? 'Payment Receipt' : 'Order Confirmation';
+    const no = 'SH-' + esc(d.ref);
+    const rows = d.items.length ? d.items.map((i, n) => '<tr><td>' + (n + 1) + '</td><td>' + esc(i.name) + '</td><td class="r">' + i.qty + '</td><td class="r">' + money(i.price) + '</td><td class="r">' + money(i.qty * i.price) + '</td></tr>').join('')
+      : '<tr><td>1</td><td colspan="4">' + esc(d.summary).replace(/\n/g, '<br>') + '</td></tr>';
+    const adj = Math.round((d.total - d.sub) * 100) / 100;
+    let tot = '';
+    if(d.items.length){
+      tot += '<tr><td>Subtotal</td><td>' + money(d.sub) + '</td></tr>';
+      if(adj > 0) tot += '<tr><td>Delivery &amp; other charges</td><td>' + money(adj) + '</td></tr>';
+      if(adj < 0) tot += '<tr><td>Discount' + (d.coupon ? ' (' + esc(d.coupon) + ')' : '') + '</td><td>&minus;' + money(-adj) + '</td></tr>';
+    }
+    tot += '<tr class="grand"><td>' + (paid ? 'Amount paid' : 'Total due') + '</td><td>' + money(d.total) + '</td></tr>';
+    const note = paid ? 'Thank you for shopping with Shafra Merchants Ltd. Please keep this receipt as proof of payment.'
+      : 'Thank you for your order. Payment is still pending; we will confirm availability, delivery cost and payment details with you.';
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + title + ' ' + no + ' - ' + esc(d.name) + '</title><style>' +
+      '@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#1b1b1b;font-size:13px;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #06452b;padding-bottom:14px}.brand{display:flex;gap:12px;align-items:center}.brand img{width:54px;height:54px;object-fit:contain}' +
+      '.brand h1{margin:0;font-size:20px;color:#06452b;letter-spacing:.3px}.brand p{margin:3px 0 0;color:#555;font-size:11.5px;line-height:1.5}' +
+      '.doc{text-align:right}.doc h2{margin:0;font-size:20px;color:#06452b}.doc p{margin:4px 0 0;font-size:12px;line-height:1.55}' +
+      '.stamp{display:inline-block;margin-top:8px;border:2px solid ' + (paid ? '#1a8a4a' : '#c77700') + ';color:' + (paid ? '#1a8a4a' : '#c77700') + ';padding:3px 12px;border-radius:6px;font-weight:800;letter-spacing:1px;transform:rotate(-3deg)}' +
+      '.cols{display:flex;gap:30px;margin:18px 0}.cols div{flex:1}.cols h3{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#06452b}.cols p{margin:0;line-height:1.6}' +
+      'table{width:100%;border-collapse:collapse}.items th{background:#06452b;color:#fff;text-align:left;padding:9px 8px;font-size:12px}.items td{padding:9px 8px;border-bottom:1px solid #e3e3e3;vertical-align:top}.items tr:nth-child(even) td{background:#fafafa}.r{text-align:right}th.r{text-align:right}' +
+      '.tot{width:290px;margin:14px 0 0 auto}.tot td{padding:6px 8px}.tot td:last-child{text-align:right}.tot .grand td{font-size:16px;font-weight:800;color:#06452b;border-top:2px solid #06452b;padding-top:10px}' +
+      '.foot{margin-top:30px;padding-top:12px;border-top:1px solid #ddd;color:#555;font-size:11.5px;line-height:1.6}.foot b{color:#06452b}' +
+      '</style></head><body><div class="top"><div class="brand"><img src="' + location.origin + '/shafra-logo.svg" alt=""><div><h1>SHAFRA MERCHANTS LTD</h1><p>Hardware &bull; Tools &bull; Home Improvement<br>Nairobi, Kenya &bull; +254 716 546 479<br>shaframerchantsltd@gmail.com</p></div></div>' +
+      '<div class="doc"><h2>' + title.toUpperCase() + '</h2><p>No: <b>' + no + '</b><br>Date: ' + esc(d.date) + '</p><span class="stamp">' + stamp + '</span></div></div>' +
+      '<div class="cols"><div><h3>Customer</h3><p><b>' + esc(d.name) + '</b><br>' + esc(d.phone) + '</p></div><div><h3>Delivery / pickup location</h3><p>' + esc(d.loc || '—') + '</p></div>' +
+      '<div><h3>Payment</h3><p>' + esc(d.pay || '—') + (d.mp ? '<br>M-Pesa ref: ' + esc(d.mp) : '') + '<br>Status: ' + stamp.charAt(0) + stamp.slice(1).toLowerCase() + '</p></div></div>' +
+      '<table class="items"><thead><tr><th style="width:30px">#</th><th>Item</th><th class="r" style="width:50px">Qty</th><th class="r" style="width:90px">Unit price</th><th class="r" style="width:100px">Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<table class="tot">' + tot + '</table>' +
+      '<div class="foot"><p><b>' + note + '</b></p><p>All amounts are in Kenya Shillings (KSh). Questions about this order? WhatsApp +254 716 546 479 and quote <b>' + no + '</b>.</p><p>Generated on ' + new Date().toLocaleString('en-KE') + '.</p></div></body></html>';
+  }
+  window.printOrder = function(key){
+    const list = (window.__shafraAdminOrders || []).concat(typeof orderHistory !== 'undefined' ? orderHistory : []);
+    const o = list.find(x => String(x.id) === String(key));
+    if(!o){ toast('Order not found'); return; }
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(f);
+    const d = f.contentWindow.document; d.open(); d.write(docHtml(norm(o))); d.close();
+    setTimeout(() => { try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ toast('Could not open the print window'); } }, 600);
+    setTimeout(() => f.remove(), 120000);
+  };
+})();
+
+/* ================= Welcome pop-up for first-time visitors ================= */
+(function(){
+  const W = window.SHAFRA_WELCOME || {}, KEY = 'shafra_welcomed';
+  let seen = false; try{ seen = !!localStorage.getItem(KEY); }catch(e){}
+  if(seen || W.enabled === false) return;
+  try{ if(typeof orderHistory !== 'undefined' && orderHistory.length) return; }catch(e){}
+  let shown = false;
+  function show(){
+    if(shown) return; shown = true; try{ localStorage.setItem(KEY, '1'); }catch(e){}
+    removeEventListener('scroll', onScroll);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, SECS = 10;
+    const wrap = document.createElement('div'); wrap.id = 'welcomeWrap'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-label', 'Welcome');
+    const cols = ['#f5a623', '#06452b', '#e5484d', '#3b82f6', '#a855f7', '#22c55e'];
+    let conf = ''; if(!reduce) for(let i = 0; i < 22; i++){ const a = Math.random() * 360, d = 90 + Math.random() * 110;
+      conf += '<i style="--x:' + Math.round(Math.cos(a * Math.PI / 180) * d) + 'px;--y:' + Math.round(Math.sin(a * Math.PI / 180) * d - 40) + 'px;--c:' + cols[i % cols.length] + ';--r:' + Math.round(Math.random() * 540) + 'deg;--dl:' + (Math.random() * .25).toFixed(2) + 's"></i>'; }
+    const offer = W.offer ? '<div class="wl-offer">' + escapeHtml(W.offer) + (W.code ? ' <button class="wl-code" id="wlCode">' + escapeHtml(W.code) + '</button>' : '') + '</div>' : '';
+    wrap.innerHTML = '<div class="wl-card"><div class="wl-conf">' + conf + '</div><button class="wl-x" id="wlX" aria-label="Close">×</button>' +
+      '<svg class="wl-ico" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f5a623"/><path d="M19 33l9 9 17-19" fill="none" stroke="#06452b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<h3>Congratulations &amp; Karibu!</h3><p class="wl-sub">You&rsquo;re a new visitor at <b>Shafra Merchants</b>. Quality hardware, clear prices, delivered across Kenya.</p>' +
+      '<ul class="wl-list"><li>Order in minutes on WhatsApp or M-Pesa</li><li>Delivery to Nairobi &amp; nationwide</li><li>Tap <b>Add to cart</b> and checkout from the green bar</li></ul>' + offer +
+      '<button class="wl-go" id="wlGo">Start shopping</button><div class="wl-bar"><span style="animation-duration:' + SECS + 's"></span></div></div>';
+    document.body.appendChild(wrap);
+    requestAnimationFrame(() => wrap.classList.add('in'));
+    let t = setTimeout(close, SECS * 1000);
+    function close(){ clearTimeout(t); wrap.classList.remove('in'); wrap.classList.add('out'); setTimeout(() => wrap.remove(), 450); }
+    document.getElementById('wlX').onclick = close;
+    document.getElementById('wlGo').onclick = () => { close(); const el = document.getElementById('featured') || document.getElementById('products'); if(el) el.scrollIntoView({ behavior: 'smooth' }); };
+    const c = document.getElementById('wlCode'); if(c) c.onclick = () => { try{ navigator.clipboard.writeText(W.code); toast('Code copied'); }catch(e){} };
+  }
+  function onScroll(){ if(scrollY > 280) show(); }
+  addEventListener('scroll', onScroll, { passive: true });
+  setTimeout(show, 25000);
+})();

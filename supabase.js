@@ -99,7 +99,7 @@
 
   async function loadOrders(){
     const { data, error } = await sb.from('orders').select('*').order('created_at',{ascending:false}).limit(200);
-    if(!error){ adminOrders = data; renderOrderTable(); }
+    if(!error){ adminOrders = data; window.__shafraAdminOrders = data; renderOrderTable(); }
   }
   window.setOrderStatus = async function(id, status){
     const { error } = await sb.from('orders').update({ status }).eq('id', id);
@@ -114,7 +114,9 @@
     tbody.innerHTML = adminOrders.map(o=>{
       const btns = o.status==='awaiting_payment' ? `<button class="filter" onclick="setOrderStatus('${o.id}','paid')">Mark paid</button> <button class="filter" onclick="setOrderStatus('${o.id}','cancelled')">Cancel</button>`
         : (o.status==='new'||o.status==='paid') ? `<button class="filter" onclick="setOrderStatus('${o.id}','completed')">Complete</button>` : '';
-      return `<tr><td>${escapeHtml(new Date(o.created_at).toLocaleString('en-KE'))}</td><td>${escapeHtml(o.customer_name)}<br><small style="color:var(--muted)">${escapeHtml(o.phone)} · ${escapeHtml(o.location)}</small></td><td style="max-width:220px">${escapeHtml(o.items_summary)}</td><td>${money(o.total)}</td><td>${escapeHtml(o.payment)}<br><small><b>${escapeHtml(String(o.status).replace('_',' '))}</b>${o.order_ref?' · '+escapeHtml(o.order_ref):''}</small><div style="margin-top:6px">${btns}</div></td></tr>`;
+      const paidNow = (o.status==='paid'||o.status==='completed');
+      const pr = `<button class="filter" onclick="printOrder('${o.id}')">${paidNow?'Print receipt':'Print order'}</button>`;
+      return `<tr><td>${escapeHtml(new Date(o.created_at).toLocaleString('en-KE'))}</td><td>${escapeHtml(o.customer_name)}<br><small style="color:var(--muted)">${escapeHtml(o.phone)} · ${escapeHtml(o.location)}</small></td><td style="max-width:220px">${escapeHtml(o.items_summary)}</td><td>${money(o.total)}</td><td>${escapeHtml(o.payment)}<br><small><b>${escapeHtml(String(o.status).replace('_',' '))}</b>${o.order_ref?' · '+escapeHtml(o.order_ref):''}</small><div style="margin-top:6px">${btns} ${pr}</div></td></tr>`;
     }).join('');
   };
 

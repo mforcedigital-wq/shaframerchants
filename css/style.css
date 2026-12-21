@@ -1833,3 +1833,30 @@ body:has(.modalback.open) #cartBar{display:none}
 #consentBar span{flex:1 1 220px}
 #consentBar button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
 #consentBar #cYes{background:#f5a623;color:#1b1b1b}#consentBar #cNo{background:#444;color:#fff}
+
+/* ===== Welcome pop-up ===== */
+#welcomeWrap{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.wl-card{position:relative;pointer-events:auto;width:min(88vw,340px);background:var(--card,#fff);color:var(--ink,#1b1b1b);border-radius:20px;padding:24px 20px 18px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);border:2px solid #f5a623;opacity:0;transform:scale(.6) translateY(30px)}
+#welcomeWrap.in .wl-card{animation:wlpop .55s cubic-bezier(.2,1.4,.4,1) forwards,wlfloat 3.2s ease-in-out .6s infinite}
+#welcomeWrap.out .wl-card{animation:wlout .4s ease forwards}
+@keyframes wlpop{to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes wlfloat{50%{transform:translateY(-6px)}}
+@keyframes wlout{to{opacity:0;transform:scale(.85) translateY(-20px)}}
+.wl-card h3{margin:10px 0 6px;font-family:Fraunces,serif;font-size:21px;color:#06452b}
+[data-theme="dark"] .wl-card h3{color:#f5a623}
+.wl-sub{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--muted,#555)}
+.wl-ico{animation:wlspin .8s ease .2s both}
+@keyframes wlspin{from{transform:scale(0) rotate(-120deg)}to{transform:scale(1) rotate(0)}}
+.wl-list{list-style:none;margin:0 0 12px;padding:0;text-align:left;font-size:12.5px}
+.wl-list li{padding:4px 0 4px 22px;position:relative}.wl-list li:before{content:"✓";position:absolute;left:2px;color:#1a8a4a;font-weight:800}
+.wl-offer{background:#fff6e0;color:#7a4b00;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:600;margin-bottom:12px}
+.wl-code{border:1px dashed #c77700;background:#fff;border-radius:6px;padding:2px 8px;font-weight:800;cursor:pointer}
+.wl-go{width:100%;border:0;border-radius:12px;background:#06452b;color:#fff;font-weight:800;font-size:14px;padding:12px;cursor:pointer}
+.wl-x{position:absolute;top:8px;right:10px;border:0;background:transparent;font-size:24px;line-height:1;color:var(--muted,#777);cursor:pointer;padding:4px 8px}
+.wl-bar{height:3px;background:#eee;border-radius:3px;margin-top:12px;overflow:hidden}
+.wl-bar span{display:block;height:100%;width:100%;background:#f5a623;transform-origin:left;animation:wlbar linear forwards}
+@keyframes wlbar{to{transform:scaleX(0)}}
+.wl-conf{position:absolute;left:50%;top:40px;width:0;height:0;pointer-events:none}
+.wl-conf i{position:absolute;width:8px;height:12px;background:var(--c);border-radius:2px;opacity:0;animation:wlconf 1.4s ease-out var(--dl) forwards}
+@keyframes wlconf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 120px)) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){#welcomeWrap.in .wl-card{animation:wlpop .01s forwards}.wl-ico{animation:none}}
