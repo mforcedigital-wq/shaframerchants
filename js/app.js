@@ -592,7 +592,7 @@ function openDetail(id){
         ${ratingHtml(p)}
         <div class="price" style="font-size:21px">${money(p.price)}${p.old&&p.old>p.price?` <del style="font-size:12px">${money(p.old)}</del>`:""}</div>
         <div class="stock ${st.cls}" style="margin:7px 0 12px">${st.text}</div>
-        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px">${escapeHtml(p.desc||"Contact us for more details.")}</p>
+        <div class="pdesc">${window.formatDesc?formatDesc(p.desc):escapeHtml(p.desc||"Contact us for more details.")}</div>
         <div style="display:flex;gap:9px;flex-wrap:wrap">
           <button class="primary ${canAdd?"in-stock-anim":""}" style="margin:0" ${canAdd?"":"disabled"} onclick="addToCart(${p.id});closeModal('detailModal')">${canAdd?"Add to cart":"Out of stock"}</button>
           <button class="filter" onclick="productEnquiry(${p.id})">Enquire on WhatsApp</button>

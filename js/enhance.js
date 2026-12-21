@@ -213,3 +213,35 @@
   addEventListener('scroll', onScroll, { passive: true });
   setTimeout(show, 25000);
 })();
+
+/* ================= Tidy product descriptions (intro + feature list) ================= */
+(function(){
+  const esc = s => escapeHtml(String(s == null ? '' : s));
+  window.formatDesc = function(raw){
+    const src = String(raw || '').trim();
+    if(!src) return '<p>Contact us for more details.</p>';
+    let parts = /\n/.test(src) ? src.split(/\r?\n+/) : src.replace(/\s+•\s+/g, '\n').split(/(?<=[.!?])\s+(?=[A-Z0-9])|\n/);
+    const intro = [], feats = [];
+    parts.forEach(p => {
+      p = p.trim().replace(/^[-•*]\s*/, ''); if(!p) return;
+      const k = p.match(/\bkey features\s+/i);
+      if(k && !feats.length){
+        let head = p.slice(0, k.index).trim();
+        const d = head.match(/^(.{12,}?)[,\s]*\1[,\s]*$/i); if(d) head = d[1];
+        if(head) intro.push(head);
+        p = p.slice(k.index + k[0].length).trim();
+      }
+      const m = p.match(/^(.{2,60}?)\s+[–—-]\s+(.+)$/);
+      if(m) feats.push({ t: m[1].trim(), x: m[2].trim() });
+      else if(!feats.length) intro.push(p);
+      else feats.push({ t: '', x: p });
+    });
+    if(feats.length < 2) return '<p>' + esc(src).replace(/\n/g, '<br>') + '</p>';
+    const li = f => '<li><div>' + (f.t ? '<b>' + esc(f.t) + '</b>' : '') + '<span>' + esc(f.x) + '</span></div></li>';
+    const SHOW = 5;
+    let h = intro.map(t => '<p>' + esc(t) + '</p>').join('');
+    h += '<h5>Key features</h5><ul class="pfeat">' + feats.slice(0, SHOW).map(li).join('') + '</ul>';
+    if(feats.length > SHOW) h += '<details><summary>Show all ' + feats.length + ' features</summary><ul class="pfeat">' + feats.slice(SHOW).map(li).join('') + '</ul></details>';
+    return h;
+  };
+})();
