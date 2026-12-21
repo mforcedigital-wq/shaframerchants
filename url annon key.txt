@@ -1,0 +1,3 @@
+https://txjdvzxnbdqyesonuzey.supabase.co                url
+
+sb_publishable_XuTIfDaDFOVhXoxLZ2WMVg_baGcsykN            anon key

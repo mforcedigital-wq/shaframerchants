@@ -18,7 +18,7 @@
     const { data, error } = await sb.from('products').select('*').order('id',{ascending:false});
     if(error){ console.warn('Supabase products load failed', error.message); return; }
     if(data.length){
-      products = data.map(fromRow); lastIds = new Set(products.map(p=>p.id));
+      products = data.map(fromRow).map(p=>window.fixCategory?window.fixCategory(p):p); lastIds = new Set(products.map(p=>p.id));
       try{ localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products)); }catch{}
       renderProducts(); renderFeatured(); if(isStaff) renderAdminTable();
     }

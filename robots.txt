@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://shaframerchantske.netlify.app/sitemap.xml
