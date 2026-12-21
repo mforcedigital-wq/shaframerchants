@@ -214,34 +214,46 @@
   setTimeout(show, 25000);
 })();
 
-/* ================= Tidy product descriptions (intro + feature list) ================= */
+/* ================= Tidy product descriptions (works for every product) =================
+   Understands: "Key Features: • a • b", one-per-line lists, "Title – explanation", "Label: value" specs,
+   and long plain paragraphs (split into an intro + bullet points). */
 (function(){
   const esc = s => escapeHtml(String(s == null ? '' : s));
+  const SHOW = 5;
   window.formatDesc = function(raw){
-    const src = String(raw || '').trim();
+    let src = String(raw || '').trim();
     if(!src) return '<p>Contact us for more details.</p>';
-    let parts = /\n/.test(src) ? src.split(/\r?\n+/) : src.replace(/\s+•\s+/g, '\n').split(/(?<=[.!?])\s+(?=[A-Z0-9])|\n/);
-    const intro = [], feats = [];
-    parts.forEach(p => {
-      p = p.trim().replace(/^[-•*]\s*/, ''); if(!p) return;
-      const k = p.match(/\bkey features\s+/i);
-      if(k && !feats.length){
-        let head = p.slice(0, k.index).trim();
-        const d = head.match(/^(.{12,}?)[,\s]*\1[,\s]*$/i); if(d) head = d[1];
-        if(head) intro.push(head);
-        p = p.slice(k.index + k[0].length).trim();
-      }
-      const m = p.match(/^(.{2,60}?)\s+[–—-]\s+(.+)$/);
-      if(m) feats.push({ t: m[1].trim(), x: m[2].trim() });
-      else if(!feats.length) intro.push(p);
-      else feats.push({ t: '', x: p });
+    // headings glued into a sentence, and inline bullets -> separate lines
+    src = src.replace(/(\S+)\s+(key features|features|specifications|specs|includes|package includes|benefits)\s*:?\s+(?=[A-Z•●▪◦·\-*])/i, (m, a, b) => /^key$/i.test(a) ? m : a + '\n' + b + ':\n');
+    src = src.replace(/\s*[•●▪◦·]\s*/g, '\n• ');
+    let lines = src.split(/\r?\n+/);
+    lines = lines.flatMap(l => l.split(/(?<=[.!?])\s+(?=[A-Z0-9])/));
+    const secs = [{ h: '', items: [] }];
+    let cur = secs[0];
+    lines.forEach(line => {
+      line = line.trim(); if(!line) return;
+      const bul = /^([•\-*●▪◦·]\s*)/.test(line); line = line.replace(/^([•\-*●▪◦·]\s*)/, '').trim(); if(!line) return;
+      const hd = line.match(/^([A-Za-z][A-Za-z &\/]{2,34}):$/);
+      if(hd){ cur = { h: hd[1].trim(), items: [] }; secs.push(cur); return; }
+      let t = '', x = line, m, spec = false;
+      if((m = line.match(/^(.{2,60}?)\s+[–—]\s+(.+)$/)) || (m = line.match(/^(.{2,40}?)\s+-\s+(.+)$/))){ t = m[1].trim(); x = m[2].trim(); }
+      else if((m = line.match(/^([A-Za-z][A-Za-z0-9 \/().]{1,28}):\s+(.{1,120})$/)) && !/[.!?]$/.test(m[1])){ t = m[1].trim(); x = m[2].trim(); spec = true; }
+      if(!cur.h && (bul || t)){ cur = { h: spec ? 'Specifications' : 'Key features', items: [] }; secs.push(cur); }
+      cur.items.push({ t, x });
     });
-    if(feats.length < 2) return '<p>' + esc(src).replace(/\n/g, '<br>') + '</p>';
+    // tidy intro: remove a phrase repeated twice, e.g. "Hinges for doors, a pair Hinges for doors, a Pair"
+    const intro = secs[0].items;
+    if(intro.length){ const d = intro[0].x.match(/^(.{12,}?)[,\s]*\1[,\s]*$/i); if(d) intro[0].x = d[1]; }
+    // a long plain paragraph: first sentence stays as intro, the rest become bullet points
+    if(secs.length === 1 && intro.length >= 4){ secs.push({ h: 'Details', items: intro.splice(1) }); }
+    const total = secs.reduce((a, s) => a + s.items.length, 0);
+    if(total < 2 && !secs.some(s => s.h)) return '<p>' + esc(src.replace(/\n• /g, ' ')) + '</p>';
     const li = f => '<li><div>' + (f.t ? '<b>' + esc(f.t) + '</b>' : '') + '<span>' + esc(f.x) + '</span></div></li>';
-    const SHOW = 5;
-    let h = intro.map(t => '<p>' + esc(t) + '</p>').join('');
-    h += '<h5>Key features</h5><ul class="pfeat">' + feats.slice(0, SHOW).map(li).join('') + '</ul>';
-    if(feats.length > SHOW) h += '<details><summary>Show all ' + feats.length + ' features</summary><ul class="pfeat">' + feats.slice(SHOW).map(li).join('') + '</ul></details>';
-    return h;
+    return secs.filter(s => s.items.length).map(s => {
+      if(!s.h) return s.items.map(f => '<p>' + esc((f.t ? f.t + ' – ' : '') + f.x) + '</p>').join('');
+      let h = '<h5>' + esc(s.h.charAt(0).toUpperCase() + s.h.slice(1)) + '</h5><ul class="pfeat">' + s.items.slice(0, SHOW).map(li).join('') + '</ul>';
+      if(s.items.length > SHOW) h += '<details><summary>Show all ' + s.items.length + ' items</summary><ul class="pfeat">' + s.items.slice(SHOW).map(li).join('') + '</ul></details>';
+      return h;
+    }).join('');
   };
 })();
